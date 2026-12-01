@@ -11,6 +11,9 @@ const ps2kbd_keycode_t PS2KBD_UP_ARROW = 38;
 const ps2kbd_keycode_t PS2KBD_RIGHT_ARROW = 39;
 const ps2kbd_keycode_t PS2KBD_DOWN_ARROW = 40;
 
+// no need to tell if right or left shift
+const ps2kbd_keycode_t PS2KBD_SHIFT = 151;
+
 // initialize PS/2 keyboard driver
 void prg32_ps2kbd_init();
 

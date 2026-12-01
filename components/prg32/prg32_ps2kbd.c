@@ -30,11 +30,31 @@ static volatile uint32_t irq_count = 0;
 static volatile uint8_t last_byte_rx;
 
 // keymap from scancode to keycode, just uppercase is fine for now
-#if 0
+
 static const ps2kbd_keycode_t keymap[] = {
     0, 0 /*F9*/, 0, 0 /*F5*/, 0 /*F3*/, 0 /*F1*/, 0 /*F2*/, 0 /*F12*/,
+    0, 0 /*F10*/, 0 /*F8*/, 0 /*F6*/, 0 /*F4*/, 0 /*TAB*/, '`', 0,
+    0, 0 /*Lalt*/, PS2KBD_SHIFT, 0, 0 /*Lctrl*/, 'q', '1', 0,
+    0, 0, 'z', 's', 'a', 'w', '2', 0,
+    0, 'c', 'x', 'd', 'e', '4', '3', 0,
+    0, ' ', 'v', 'f', 't', 'r', '5', 0,
+    0, 'n', 'b', 'h', 'g', 'y', '6', 0,
+    0, 0, 'm', 'j', 'u', '7', '8', 0,
+    0, ',', 'k', 'i', 'o', '0', '9', 0,
+    0, '.', '/', 'l', ';', 'p', '-', 0,
+    0, 0, '\'', 0, '[', '=', 0, 0,
+    0 /*CapsLock*/, PS2KBD_SHIFT, PS2KBD_ENTER, ']', 0, '\\', 0, 0,
+    0, 0, 0, 0, 0, 0, 0 /*backspace*/, 0,
+    0, '1', 0, '4', '7', 0, 0, 0,
+    '0', '.', '2', '5', '6', '8', PS2KBD_ESC, 0 /*NumLock*/,
+    0 /*F11*/, '+', '3', '-', '*', '9', 0 /*SCROLL*/, 0,
+    0, 0, 0, 0 /*F7*/
+};
+
+static const ps2kbd_keycode_t shifted_keymap[] = {
+    0, 0 /*F9*/, 0, 0 /*F5*/, 0 /*F3*/, 0 /*F1*/, 0 /*F2*/, 0 /*F12*/,
     0, 0 /*F10*/, 0 /*F8*/, 0 /*F6*/, 0 /*F4*/, 0 /*TAB*/, '~', 0,
-    0, 0 /*Lalt*/, 0 /*Lshift*/, 0, 0 /*Lctrl*/, 'Q', '!', 0,
+    0, 0 /*Lalt*/, PS2KBD_SHIFT, 0, 0 /*Lctrl*/, 'Q', '!', 0,
     0, 0, 'Z', 'S', 'A', 'W', '@', 0,
     0, 'C', 'X', 'D', 'E', '$', '#', 0,
     0, ' ', 'V', 'F', 'T', 'R', '%', 0,
@@ -43,34 +63,13 @@ static const ps2kbd_keycode_t keymap[] = {
     0, '<', 'K', 'I', 'O', ')', '(', 0,
     0, '>', '?', 'L', ':', 'P', '_', 0,
     0, 0, '"', 0, '{', '+', 0, 0,
-    0 /*CapsLock*/, 0 /*Rshift*/, PS2KBD_ENTER, '}', 0, '|', 0, 0,
+    0 /*CapsLock*/, PS2KBD_SHIFT, PS2KBD_ENTER, '}', 0, '|', 0, 0,
     0, 0, 0, 0, 0, 0, 0 /*backspace*/, 0,
     0, '1', 0, '4', '7', 0, 0, 0,
     '0', '.', '2', '5', '6', '8', PS2KBD_ESC, 0 /*NumLock*/,
     0 /*F11*/, '+', '3', '-', '*', '9', 0 /*SCROLL*/, 0,
     0, 0, 0, 0 /*F7*/
 };
-#else
-static const ps2kbd_keycode_t keymap[] = {
-    0, 0 /*F9*/, 0, 0 /*F5*/, 0 /*F3*/, 0 /*F1*/, 0 /*F2*/, 0 /*F12*/,
-    0, 0 /*F10*/, 0 /*F8*/, 0 /*F6*/, 0 /*F4*/, 0 /*TAB*/, '~', 0,
-    0, 0 /*Lalt*/, 0 /*Lshift*/, 0, 0 /*Lctrl*/, 'Q', '!', 0,
-    0, 0, 'Z', 'S', 'A', 'W', '@', 0,
-    0, 'C', 'X', 'D', 'E', '$', '#', 0,
-    0, ' ', 'V', 'F', 'T', 'R', '%', 0,
-    0, 'N', 'B', 'H', 'G', 'Y', '^', 0,
-    0, 0, 'M', 'J', 'U', '&', '*', 0,
-    0, ',', 'K', 'I', 'O', ')', '(', 0,
-    0, '.', '?', 'L', ':', 'P', '_', 0,
-    0, 0, '"', 0, '{', '+', 0, 0,
-    0 /*CapsLock*/, 0 /*Rshift*/, PS2KBD_ENTER, '}', 0, '|', 0, 0,
-    0, 0, 0, 0, 0, 0, 0 /*backspace*/, 0,
-    0, '1', 0, '4', '7', 0, 0, 0,
-    '0', '.', '2', '5', '6', '8', PS2KBD_ESC, 0 /*NumLock*/,
-    0 /*F11*/, '+', '3', '-', '*', '9', 0 /*SCROLL*/, 0,
-    0, 0, 0, 0 /*F7*/
-};
-#endif
 
 static void IRAM_ATTR ps2kbd_clock_callback(void *arg) {
     // PS/2 keyboard sends a packet of 11 bit, one at each clock we keep the "next" bit index and the packet received
@@ -208,8 +207,13 @@ static ps2kbd_keycode_t get_key_code(void) {
     const ps2kbd_keycode_t no_key_code = 0;
     static bool escape = false;
     static bool key_release = false;
+    static bool shift_pressed = false;
     static uint64_t call_id = 0;
     call_id++;
+    const ps2kbd_keycode_t *active_keymap = keymap;
+    if (shift_pressed) {
+        active_keymap = shifted_keymap;
+    }
     while (1) {
         // Retrieve the scan code
         if (xQueueReceive(scan_codes, &scan_code, 0) != pdTRUE) {
@@ -224,6 +228,9 @@ static ps2kbd_keycode_t get_key_code(void) {
             // the current key was released, just ignore it for now, later we should handle Ctrl, Shift, Alt ...
             ESP_LOGI(TAG, "Call %llu IRQ count: %lu -- Released '%c'", call_id, irq_count, keymap[scan_code]);
             key_release = false;
+            if (active_keymap[scan_code] == PS2KBD_SHIFT) {
+                shift_pressed = false;
+            }
         } else if (escape) {
             escape = false;
             switch (scan_code) {
@@ -242,8 +249,12 @@ static ps2kbd_keycode_t get_key_code(void) {
                 ESP_LOGW(TAG, "Call %llu IRQ count: %lu -- Scan code 0x%x out of boundary of the keymap", call_id,
                     irq_count, scan_code);
             } else {
-                ESP_LOGI(TAG, "Call %llu IRQ count: %lu -- Pressed '%c'", call_id, irq_count, keymap[scan_code]);
-                return keymap[scan_code];
+                if (active_keymap[scan_code] == PS2KBD_SHIFT) {
+                    shift_pressed = true;
+                }
+                ESP_LOGI(TAG, "Call %llu IRQ count: %lu -- Pressed '%c' (scancode: %u)", call_id, irq_count,
+                    active_keymap[scan_code], scan_code);
+                return active_keymap[scan_code];
             }
         }
     }
