@@ -24,6 +24,15 @@ static const char *TAG = "prg32_fs";
 
 static FILE *open_files[OPEN_FILE_LIMIT];
 
+static void normalize_filename(char *filename) {
+    // we want the filesystem to be case-insensitive, we make the filename all uppercase
+    for (char *s = filename + 9; *s != '\0'; s++) {
+        if (*s >= 'a' && *s <= 'z') {
+            *s = 'A' + (*s - 'a');
+        }
+    }
+}
+
 int8_t prg32_fs_open(const char *filename, const char *mode) {
     if (strlen(filename) > NAME_LENGTH_LIMIT) {
         ESP_LOGE(TAG, "File name '%s' too long", filename);
@@ -43,6 +52,9 @@ int8_t prg32_fs_open(const char *filename, const char *mode) {
 
     static char full_filename[FULL_PATH_LENGTH];
     snprintf(full_filename, sizeof(full_filename), "%s/%s", STORAGE_DIR, filename);
+
+    normalize_filename(full_filename);
+
     ESP_LOGI(TAG, "Opening file '%s'", full_filename);
 
     open_files[fd] = fopen(full_filename, mode);
@@ -203,7 +215,7 @@ esp_err_t fs_upload_file_handler(httpd_req_t *req) {
     heap_caps_free(query);
     if (err != ESP_OK) {
         if (err != ESP_ERR_NOT_FOUND) {
-            ESP_LOGE(TAG, "Failed to overwrite query string: %s", esp_err_to_name(err));
+            ESP_LOGE(TAG, "Failed to get overwrite query string: %s", esp_err_to_name(err));
             httpd_resp_send_500(req);
             return ESP_FAIL;
         }
@@ -220,6 +232,8 @@ esp_err_t fs_upload_file_handler(httpd_req_t *req) {
     // TODO: we can avoid this double allocation for the filename
     char full_filename[FULL_PATH_LENGTH];
     snprintf(full_filename, sizeof(full_filename), STORAGE_DIR "/%s", filename);
+
+    normalize_filename(full_filename);
 
     // we are not allowed to overwrite, let's check if file exists
     if (!overwrite) {
