@@ -798,6 +798,14 @@ int32_t prg32_fs_write(int8_t fd, const void *buf, uint16_t count);
  */
 prg32_fs_error_t prg32_fs_close(int8_t fd);
 
+/**
+ * Check if a file descriptor reached the end of the file.
+ *
+ * @param fd the file descriptor to check
+ * @return 1 if it reached the end of the file, -1 on error, 0 otherwise
+ */
+prg32_fs_error_t prg32_fs_eof(int8_t fd);
+
 #ifdef __cplusplus
 }
 #endif

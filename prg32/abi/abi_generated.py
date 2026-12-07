@@ -2,7 +2,7 @@
 
 ABI_MAJOR = 1
 ABI_MINOR = 8
-ABI_HASH = 0xac93d7f8
+ABI_HASH = 0xa0bdef4e
 COMPATIBLE_ABI_HASHES = [6563778, 1810294992, 638542134, 3011795237]
 IMPORT_NAMES = [
     'prg32_ticks_ms',
@@ -154,6 +154,7 @@ IMPORT_NAMES = [
     'prg32_fs_read',
     'prg32_fs_write',
     'prg32_fs_close',
+    'prg32_fs_eof',
 ]
 
 FEATURE_BITS = {

@@ -95,6 +95,14 @@ prg32_fs_error_t prg32_fs_close(const int8_t fd) {
     return PRG32_FS_OK;
 }
 
+prg32_fs_error_t prg32_fs_eof(const int8_t fd) {
+    if (fd < 0 || fd >= OPEN_FILE_LIMIT || open_files[fd] == NULL) {
+        ESP_LOGE(TAG, "Invalid file descriptor: %d", fd);
+        return PRG32_FS_ERR_INVALID_FILE;
+    }
+    return feof(open_files[fd]) != 0;
+}
+
 void prg32_fs_init() {
     ESP_LOGI(TAG, "Initializing filesystem");
 

@@ -165,5 +165,6 @@ const prg32_abi_table_t prg32_abi_table = {
         [PRG32_ABI_FN_PRG32_FS_READ] = (const void *)prg32_fs_read,
         [PRG32_ABI_FN_PRG32_FS_WRITE] = (const void *)prg32_fs_write,
         [PRG32_ABI_FN_PRG32_FS_CLOSE] = (const void *)prg32_fs_close,
+        [PRG32_ABI_FN_PRG32_FS_EOF] = (const void *)prg32_fs_eof,
     },
 };
